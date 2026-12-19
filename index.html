@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BĐS Mỹ Giang – Lưu trữ hồ sơ</title>
+<meta name="claude:search" content="Ứng dụng web lưu trữ hồ sơ cho công ty bất động sản, gồm 4 tab: Thuế, Thông tin công ty, Dự án / Chủ đầu tư, Khách hàng và Giao dịch. Người dùng tạo thư mục, tải ảnh và PDF lên, ghi chú và sao lưu bằng file zip. Giao diện xanh ngọc và đồng thau, dạng quản lý file đơn giản.">
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%3E%3Crect%20width=%22512%22%20height=%22512%22%20rx=%22112%22%20fill=%22%2314283a%22/%3E%3Cpath%20d=%22M256%2096%20L436%20252%20H388%20V410%20H124%20V252%20H76%20Z%22%20fill=%22%23b8893a%22/%3E%3Cpath%20d=%22M176%20292%20H240%20L262%20316%20H326%20Q336%20316%20336%20326%20V380%20Q336%20390%20326%20390%20H186%20Q176%20390%20176%20380%20Z%22%20fill=%22%2314283a%22/%3E%3Cpath%20d=%22M176%20336%20H336%20V380%20Q336%20390%20326%20390%20H186%20Q176%20390%20176%20380%20Z%22%20fill=%22%231f7a6d%22/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14283a">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--ink:#14283a;--paper:#f3f5f4;--card:#fff;--line:#d9dfdd;--jade:#1f7a6d;--brass:#b8893a;--muted:#5f6f7a;--danger:#b3372f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);padding:8px 12px;border-radius:6px}
+button:hover{border-color:var(--jade)}
+button.pri{background:var(--jade);border-color:var(--jade);color:#fff}
+button.dng{color:var(--danger)}
+:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+header{background:var(--ink);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+header h1{font-size:17px;margin:0;font-weight:700}
+header .acts{display:flex;gap:6px;flex-wrap:wrap}
+header button{background:transparent;color:#fff;border-color:#4a6074;padding:6px 10px;font-size:13px}
+nav.tabs{display:flex;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line)}
+nav.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 16px;white-space:nowrap;background:none;color:var(--muted)}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--brass);font-weight:700}
+main{max-width:860px;margin:0 auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.bar input[type=search]{flex:1 1 180px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.crumbs{margin:4px 0 12px;color:var(--muted);font-size:14px}
+.crumbs a{color:var(--jade);cursor:pointer;text-decoration:underline}
+.list{background:var(--card);border:1px solid var(--line);border-radius:8px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .ic{width:34px;height:34px;flex:none;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--muted)}
+.row.folder .ic{background:var(--brass)}
+.row.note .ic{background:var(--jade)}
+.row .tx{flex:1;min-width:0;cursor:pointer}
+.row .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .mt{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{padding:32px 16px;text-align:center;color:var(--muted)}
+.fnote{width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);margin-bottom:12px;resize:vertical}
+dialog{border:0;border-radius:10px;padding:0;width:min(560px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(20,40,58,.5)}
+.dlg{padding:18px;display:grid;gap:10px}
+.dlg h2{margin:0;font-size:17px}
+.dlg label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.dlg input,.dlg textarea,.dlg select{padding:8px 10px;border:1px solid var(--line);border-radius:6px;width:100%}
+.dlg textarea{min-height:110px;resize:vertical}
+.prev{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px;text-align:center;background:var(--paper)}
+.prev img{max-width:100%;display:block;margin:auto}
+.prev iframe{width:100%;height:300px;border:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{border:1px solid var(--brass);background:#faf3e4;border-radius:999px;padding:2px 10px;font-size:12.5px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.add{border-style:dashed;border-color:var(--jade);background:none;color:var(--jade)}
+#lock{position:fixed;inset:0;background:var(--ink);display:none;place-items:center;z-index:9;padding:20px}
+#lock .box{background:var(--card);padding:24px;border-radius:10px;width:min(340px,100%);display:grid;gap:10px}
+#lock input{padding:9px 10px;border:1px solid var(--line);border-radius:6px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:6px;display:none;z-index:10}
+</style>
+</head>
+<body>
+<div id="lock"><div class="box"><b>Nhập mật khẩu để mở</b><input id="lpw" type="password" autocomplete="current-password"><button class="pri" onclick="unlock()">Mở khóa</button><span id="lerr" style="color:var(--danger);font-size:13px"></span></div></div>
+
+<header>
+  <h1>BĐS Mỹ Giang – Lưu trữ hồ sơ</h1>
+  <div class="acts">
+    <button onclick="backup()">Sao lưu (zip)</button>
+    <button onclick="$('#rf').click()">Khôi phục</button>
+    <button onclick="setPw()">Mật khẩu</button>
+    <button id="ib" style="display:none" onclick="installApp()">Cài ứng dụng</button>
+  </div>
+  <input id="rf" type="file" accept=".zip" hidden onchange="restore(this)">
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Tìm theo tên hoặc ghi chú trong tab này" oninput="q=this.value.trim().toLowerCase();render()">
+    <button onclick="newFolder()">+ Thư mục</button>
+    <button onclick="newNote()">+ Ghi chú</button>
+    <button class="pri" onclick="$('#uf').click()">Tải file lên</button>
+    <input id="uf" type="file" multiple hidden onchange="upload(this)">
+  </div>
+  <div class="crumbs" id="crumbs"></div>
+  <div id="fnoteWrap"></div>
+  <div class="list" id="list"></div>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dbody"></div></dialog>
+<dialog id="ndlg"><div class="dlg" id="nbody"></div></dialog>
+<div id="toast"></div>
+
+<script>
+const TABS=[['tax','Thuế'],['company','Thông tin công ty'],['projects','Dự án / Chủ đầu tư'],['customers','Khách hàng & Giao dịch']];
+let db,tab='tax',cwd=null,nodes=[],q='',cur=null,urlNow=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const st=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2500)};
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
+const fdt=t=>new Date(t).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+async function init(){
+  db=await new Promise((ok,no)=>{const r=indexedDB.open('bdsmygiang',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('nodes',{keyPath:'id'});r.result.createObjectStore('blobs')};
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  await load();drawTabs();render();
+  if(localStorage.getItem('bdsPw'))$('#lock').style.display='grid';
+}
+async function load(){
+  nodes=await P(st('nodes').getAll());
+  nodes.forEach(n=>{if(!n.notes){n.notes=n.note?[{id:crypto.randomUUID(),text:n.note}]:[];delete n.note}});
+}
+const ntxt=n=>(n.text||'')+' '+(n.notes||[]).map(x=>x.text).join(' ');
+async function unlock(){
+  if(await sha($('#lpw').value)===localStorage.getItem('bdsPw')){$('#lock').style.display='none';$('#lpw').value='';$('#lerr').textContent=''}
+  else $('#lerr').textContent='Sai mật khẩu, thử lại.';
+}
+async function setPw(){
+  const has=localStorage.getItem('bdsPw');
+  const p=prompt(has?'Nhập mật khẩu mới (để trống để tắt mật khẩu):':'Đặt mật khẩu mở app (để trống để hủy):');
+  if(p===null)return;
+  if(p===''){if(has){localStorage.removeItem('bdsPw');toast('Đã tắt mật khẩu')}return}
+  localStorage.setItem('bdsPw',await sha(p));toast('Đã đặt mật khẩu');
+}
+function drawTabs(){
+  $('#tabs').innerHTML=TABS.map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="goTab('${k}')">${esc(v)}</button>`).join('');
+}
+function goTab(k){tab=k;cwd=null;q='';$('#q').value='';drawTabs();render()}
+function path(id){const a=[];while(id){const n=nodes.find(x=>x.id===id);if(!n)break;a.unshift(n.name);id=n.parent}return a.join(' / ')}
+function desc(id){let o=[id];nodes.filter(n=>n.parent===id).forEach(c=>o.push(...desc(c.id)));return o}
+
+function render(){
+  const inTab=nodes.filter(n=>n.tab===tab);
+  let items;
+  if(q){
+    items=inTab.filter(n=>(n.name+' '+ntxt(n)).toLowerCase().includes(q));
+    $('#crumbs').innerHTML=`Kết quả tìm kiếm: ${items.length} mục`;
+    $('#fnoteWrap').innerHTML='';
+  }else{
+    items=inTab.filter(n=>n.parent===cwd);
+    const trail=[];let id=cwd;
+    while(id){const n=nodes.find(x=>x.id===id);if(!n)break;trail.unshift(n);id=n.parent}
+    $('#crumbs').innerHTML=`<a onclick="cd(null)">${esc(TABS.find(t=>t[0]===tab)[1])}</a>`+trail.map(n=>` / <a onclick="cd('${n.id}')">${esc(n.name)}</a>`).join('');
+    const f=cwd&&nodes.find(x=>x.id===cwd);
+    $('#fnoteWrap').innerHTML='';
+  }
+  items.sort((a,b)=>{const fa=a.type==='folder',fb=b.type==='folder';
+    return fa&&fb?a.name.localeCompare(b.name,'vi'):fa?-1:fb?1:b.created-a.created});
+  $('#list').innerHTML=items.length?items.map(n=>{
+    const isF=n.type==='folder';
+    const isN=n.type==='note';
+    const ext=isF?'':isN?'GC':(n.name.split('.').pop()||'').slice(0,4).toUpperCase();
+    const sub=isF?`${nodes.filter(x=>x.parent===n.id).length} mục · ${fdt(n.created)}`:isN?fdt(n.created):`${fmt(n.size)} · ${fdt(n.created)}`;
+    const opener=isF?`cd('${n.id}')`:isN?`openSA('${n.id}')`:`openItem('${n.id}')`;
+    const where=q?` · ${esc(path(n.parent)||'Gốc')}`:'';
+    return `<div class="row ${isF?'folder':isN?'note':''}"><div class="ic">${isF?'DIR':esc(ext)}</div>
+      <div class="tx" onclick="${opener}"><div class="nm">${esc(n.name)}</div>
+      <div class="mt">${sub}${where}</div><div class="chips">${chips(n,false)}</div></div>
+      <button onclick="${isN?`openSA('${n.id}')`:`openItem('${n.id}')`}">${isN?'Mở':'Sửa'}</button></div>`}).join(''):
+    `<div class="empty">${q?'Không tìm thấy mục nào.':'Thư mục trống. Tạo thư mục mới hoặc tải file lên.'}</div>`;
+}
+function cd(id){cwd=id;q='';$('#q').value='';render()}
+const chips=(n,add)=>(n.notes||[]).map(x=>`<button class="chip" title="${esc(x.text)}" onclick="event.stopPropagation();openNote('${n.id}','${x.id}')">${esc(x.text)}</button>`).join('')
+  +(add?`<button class="chip add" onclick="event.stopPropagation();openNote('${n.id}',null)">+ Ghi chú</button>`:'');
+let nctx=null;
+function openNote(nid,id){
+  const n=nodes.find(x=>x.id===nid);
+  nctx={n,note:id?n.notes.find(x=>x.id===id):null,del:false};
+  drawNote(!nctx.note);$('#ndlg').showModal();
+}
+function drawNote(editing){
+  const note=nctx.note;nctx.del=false;
+  $('#nbody').innerHTML=`<h2>${note?'Ghi chú':'Ghi chú mới'}</h2>`
+    +(editing?`<textarea id="nt" placeholder="Nhập ghi chú">${esc(note?note.text:'')}</textarea>`
+      :`<div style="white-space:pre-wrap;word-break:break-word;padding:10px;background:var(--paper);border-radius:6px">${esc(note.text)}</div>`)
+    +`<div class="btns">`
+    +(note?`<button class="dng" id="nx" onclick="delNote()">✕ Xóa</button><button onclick="copyNote()">Sao chép</button>`:'')
+    +(editing?`<button class="pri" onclick="saveNote()">Lưu</button>`:`<button onclick="drawNote(true)">Sửa</button>`)
+    +`<button onclick="$('#ndlg').close()">Đóng</button></div>`;
+  if(editing)$('#nt').focus();
+}
+function refreshNotes(){
+  render();
+  if($('#dlg').open&&cur&&$('#dchips'))$('#dchips').innerHTML=chips(cur,true);
+}
+async function saveNote(){
+  const text=$('#nt').value.trim();if(!text)return toast('Ghi chú đang trống');
+  const {n}=nctx;
+  if(nctx.note)nctx.note.text=text;else n.notes.push({id:crypto.randomUUID(),text});
+  await P(st('nodes','readwrite').put(n));
+  $('#ndlg').close();refreshNotes();toast('Đã lưu ghi chú');
+}
+async function delNote(){
+  if(!nctx.del){nctx.del=true;$('#nx').textContent='Bấm lại để xóa';return}
+  const {n,note}=nctx;n.notes=n.notes.filter(x=>x.id!==note.id);
+  await P(st('nodes','readwrite').put(n));
+  $('#ndlg').close();refreshNotes();toast('Đã xóa ghi chú');
+}
+function openSA(id){nctx={sa:nodes.find(x=>x.id===id),del:false};drawSA(false);$('#ndlg').showModal()}
+function newNote(){nctx={sa:null,del:false};drawSA(true);$('#ndlg').showModal()}
+function drawSA(editing){
+  const n=nctx.sa;nctx.del=false;
+  $('#nbody').innerHTML=`<h2>${n?'Ghi chú':'Ghi chú mới'}</h2>`
+    +(n?`<div style="font-size:13px;color:var(--muted)">${fdt(n.created)}</div>`:'')
+    +(editing?`<textarea id="nt" style="min-height:160px" placeholder="Nhập nội dung ghi chú">${esc(n?n.text:'')}</textarea>`
+      :`<div style="white-space:pre-wrap;word-break:break-word;padding:10px;background:var(--paper);border-radius:6px">${esc(n.text)}</div>`)
+    +`<div class="btns">`
+    +(n?`<button class="dng" id="nx" onclick="delSA()">✕ Xóa</button><button onclick="copySA()">Sao chép</button>`:'')
+    +(editing?`<button class="pri" onclick="saveSA()">Lưu</button>`:`<button onclick="drawSA(true)">Sửa</button>`)
+    +`<button onclick="$('#ndlg').close()">Đóng</button></div>`;
+  if(editing)$('#nt').focus();
+}
+async function saveSA(){
+  const text=$('#nt').value.trim();if(!text)return toast('Ghi chú đang trống');
+  const name=text.split('\n')[0].slice(0,80);let n=nctx.sa;
+  if(n){n.text=text;n.name=name}
+  else{n={id:crypto.randomUUID(),tab,parent:cwd,type:'note',name,text,notes:[],created:Date.now()};nodes.push(n)}
+  await P(st('nodes','readwrite').put(n));
+  $('#ndlg').close();render();toast('Đã lưu ghi chú');
+}
+async function delSA(){
+  if(!nctx.del){nctx.del=true;$('#nx').textContent='Bấm lại để xóa';return}
+  const id=nctx.sa.id;await P(st('nodes','readwrite').delete(id));
+  nodes=nodes.filter(x=>x.id!==id);$('#ndlg').close();render();toast('Đã xóa ghi chú');
+}
+async function copySA(){
+  const t=nctx.sa.text;
+  try{await navigator.clipboard.writeText(t)}
+  catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
+  toast('Đã sao chép ghi chú');
+}
+async function copyNote(){
+  const t=nctx.note.text;
+  try{await navigator.clipboard.writeText(t)}
+  catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
+  toast('Đã sao chép ghi chú');
+}
+
+async function newFolder(){
+  const name=prompt('Tên thư mục mới:');if(!name||!name.trim())return;
+  const n={id:crypto.randomUUID(),tab,parent:cwd,type:'folder',name:name.trim(),note:'',created:Date.now()};
+  await P(st('nodes','readwrite').put(n));await load();render();
+}
+async function upload(inp){
+  const files=[...inp.files];if(!files.length)return;
+  const t=db.transaction(['nodes','blobs'],'readwrite');
+  files.forEach(f=>{const id=crypto.randomUUID();
+    t.objectStore('nodes').put({id,tab,parent:cwd,type:'file',name:f.name,note:'',mime:f.type,size:f.size,created:Date.now()});
+    t.objectStore('blobs').put(f,id)});
+  await new Promise((ok,no)=>{t.oncomplete=ok;t.onerror=()=>no(t.error)});
+  inp.value='';await load();render();toast(`Đã tải lên ${files.length} file`);
+}
+
+async function openItem(id){
+  const n=nodes.find(x=>x.id===id);cur=n;
+  if(urlNow){URL.revokeObjectURL(urlNow);urlNow=null}
+  let prev='';
+  if(n.type==='file'){
+    const b=await P(st('blobs').get(id));
+    if(b){urlNow=URL.createObjectURL(b);
+      if((n.mime||'').startsWith('image/'))prev=`<div class="prev"><img src="${urlNow}" alt=""></div>`;
+      else if(n.mime==='application/pdf')prev=`<div class="prev"><iframe src="${urlNow}"></iframe></div>`;
+      else prev=`<div class="prev" style="padding:16px;color:var(--muted)">Định dạng này chưa xem trước được. Hãy tải xuống để mở.</div>`;}
+  }
+  const bad=new Set(n.type==='folder'?desc(id):[]);
+  const opts=`<option value="">Gốc của tab</option>`+nodes.filter(x=>x.tab===n.tab&&x.type==='folder'&&!bad.has(x.id))
+    .map(x=>`<option value="${x.id}" ${x.id===n.parent?'selected':''}>${esc(path(x.id))}</option>`).join('');
+  $('#dbody').innerHTML=`<h2>${n.type==='folder'?'Thư mục':'File'}</h2><div style="font-size:13px;color:var(--muted)">${fdt(n.created)}</div>${prev}
+    <label>Tên<input id="dn" value="${esc(n.name)}"></label>
+    <div><div style="font-size:13px;color:var(--muted)">Ghi chú</div><div class="chips" id="dchips">${chips(n,true)}</div></div>
+    <label>Chuyển đến<select id="dm">${opts}</select></label>
+    <div class="btns">
+      <button class="dng" onclick="removeItem()">Xóa</button>
+      ${n.type==='file'?'<button onclick="download()">Tải xuống</button>':''}
+      <button onclick="closeDlg()">Đóng</button>
+      <button class="pri" onclick="saveItem()">Lưu</button></div>`;
+  $('#dlg').showModal();
+}
+function closeDlg(){$('#dlg').close();if(urlNow){URL.revokeObjectURL(urlNow);urlNow=null}}
+async function saveItem(){
+  const name=$('#dn').value.trim();if(!name)return toast('Tên không được để trống');
+  cur.name=name;cur.parent=$('#dm').value||null;
+  await P(st('nodes','readwrite').put(cur));await load();closeDlg();render();toast('Đã lưu');
+}
+async function removeItem(){
+  const ids=desc(cur.id);
+  if(!confirm(ids.length>1?`Xóa thư mục này và ${ids.length-1} mục bên trong?`:'Xóa mục này?'))return;
+  const t=db.transaction(['nodes','blobs'],'readwrite');
+  ids.forEach(i=>{t.objectStore('nodes').delete(i);t.objectStore('blobs').delete(i)});
+  await new Promise(r=>t.oncomplete=r);
+  if(ids.includes(cwd))cwd=null;
+  await load();closeDlg();render();toast('Đã xóa');
+}
+async function download(){
+  const b=await P(st('blobs').get(cur.id));if(!b)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=cur.name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+async function backup(){
+  if(!nodes.length)return toast('Chưa có dữ liệu để sao lưu');
+  toast('Đang nén dữ liệu...');
+  const z=new JSZip();
+  z.file('data.json',JSON.stringify({app:'bdsmygiang',version:1,nodes}));
+  for(const n of nodes.filter(x=>x.type==='file')){
+    const b=await P(st('blobs').get(n.id));if(b)z.file('files/'+n.id,b);
+  }
+  const out=await z.generateAsync({type:'blob',compression:'DEFLATE'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(out);
+  a.download='bdsmygiang-backup-'+new Date().toISOString().slice(0,10)+'.zip';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Đã tạo file sao lưu');
+}
+async function restore(inp){
+  const f=inp.files[0];inp.value='';if(!f)return;
+  if(!confirm('Khôi phục sẽ thay thế toàn bộ dữ liệu hiện tại bằng dữ liệu trong file zip. Tiếp tục?'))return;
+  try{
+    const z=await JSZip.loadAsync(f);
+    const meta=JSON.parse(await z.file('data.json').async('string'));
+    if(meta.app!=='bdsmygiang')throw new Error('Sai định dạng');
+    const blobs={};
+    for(const n of meta.nodes.filter(x=>x.type==='file')){
+      const e=z.file('files/'+n.id);if(e)blobs[n.id]=await e.async('blob');
+    }
+    const t=db.transaction(['nodes','blobs'],'readwrite');
+    t.objectStore('nodes').clear();t.objectStore('blobs').clear();
+    meta.nodes.forEach(n=>t.objectStore('nodes').put(n));
+    Object.entries(blobs).forEach(([id,b])=>t.objectStore('blobs').put(b,id));
+    await new Promise((ok,no)=>{t.oncomplete=ok;t.onerror=()=>no(t.error)});
+    cwd=null;await load();render();toast('Đã khôi phục dữ liệu');
+  }catch(e){alert('Không đọc được file zip này. Hãy chọn file sao lưu do chính app tạo ra.')}
+}
+let dip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#ib').style.display=''});
+addEventListener('appinstalled',()=>{$('#ib').style.display='none';toast('Đã cài ứng dụng')});
+async function installApp(){if(!dip)return;dip.prompt();await dip.userChoice;dip=null;$('#ib').style.display='none'}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+init();
+</script>
+</body>
+</html>
